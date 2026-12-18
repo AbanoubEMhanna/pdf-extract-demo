@@ -3,6 +3,8 @@ uvicorn==0.58.0
 python-multipart==0.0.37
 pypdfium2==5.15.2
 pillow==13.0.0
-google-genai==3.11.1
+langchain==1.7.0
+langchain-google-genai==4.6.0
+langchain-ollama==1.2.0
 pytest==9.2.0
 httpx==0.29.0

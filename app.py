@@ -37,6 +37,6 @@ def extract(file: UploadFile = File(...), fields: str = Form(...)):
         rows = ex.extract_fields(pages, names)
     except Exception:
         log.exception("extraction failed")
-        raise HTTPException(502, "The model call failed. Check GEMINI_API_KEY and the server log.")
+        raise HTTPException(502, f"The model call to {ex.MODEL} failed. Check its API key or server, and the log.")
     # Pages go back in the response, so nothing the user uploads is stored on the server.
     return {"fields": [r.model_dump() for r in rows], "pages": [base64.b64encode(p).decode() for p in pages]}

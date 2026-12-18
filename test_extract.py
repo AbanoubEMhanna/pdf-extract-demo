@@ -1,5 +1,4 @@
 import io
-import json
 
 import pytest
 from fastapi.testclient import TestClient
@@ -20,7 +19,7 @@ def pdf(pages: int) -> bytes:
 def model(monkeypatch):
     """Stands in for the model: returns whatever rows the test sets."""
     answer = {"fields": []}
-    monkeypatch.setattr(ex, "ask_model", lambda pages, names: json.dumps(answer))
+    monkeypatch.setattr(ex, "ask_model", lambda pages, names: ex.Extraction.model_validate(answer))
     return answer
 
 
@@ -38,6 +37,11 @@ def test_rows_follow_the_request_and_bad_citations_are_dropped(model):
     assert (rows[1].value, rows[1].page) == ("4,275.50", 2)
     assert (rows[2].value, rows[2].page, rows[2].quote) == (None, None, None)
     assert rows[3].value is None  # the model skipped it
+
+
+def test_rows_without_the_fields_wrapper_are_accepted():
+    rows = [{"name": "Total", "value": "10", "page": 1, "quote": "Total 10"}]
+    assert ex.Extraction.model_validate(rows) == ex.Extraction.model_validate({"fields": rows})
 
 
 def test_api_returns_fields_and_page_images(model):
@@ -60,6 +64,6 @@ def test_api_rejects_bad_input(model, content, fields, status):
 
 
 def test_model_failure_is_a_502_not_a_crash(monkeypatch):
-    monkeypatch.setattr(ex, "ask_model", lambda pages, names: "not json")
+    monkeypatch.setattr(ex, "ask_model", lambda pages, names: None)  # what LangChain returns for unparseable output
     res = TestClient(app).post("/extract", files={"file": ("a.pdf", pdf(1))}, data={"fields": "Total"})
     assert res.status_code == 502

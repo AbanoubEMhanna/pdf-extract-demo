@@ -4,9 +4,10 @@ import io
 import os
 
 import pypdfium2 as pdfium
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
-MODEL = os.environ.get("GEMINI_MODEL", "gemini-helium")
+# "provider:model" for any LangChain chat provider, e.g. ollama:kimi-k3:cloud or google_genai:gemini-helium.
+MODEL = os.environ.get("MODEL", "google_genai:gemini-helium")
 # shortcut: every page goes in one request (20 MB inline limit); batch the pages when documents get longer.
 MAX_PAGES = 20
 
@@ -33,6 +34,12 @@ class Field(BaseModel):
 class Extraction(BaseModel):
     fields: list[Field]
 
+    @model_validator(mode="before")
+    @classmethod
+    def wrap_bare_list(cls, data):
+        # Not every provider enforces the schema: Ollama cloud models return the rows without the wrapper.
+        return {"fields": data} if isinstance(data, list) else data
+
 
 def render_pages(pdf_bytes: bytes) -> list[bytes]:
     """One JPEG per page. Raises pdfium.PdfiumError for a file that is not a PDF."""
@@ -47,24 +54,21 @@ def render_pages(pdf_bytes: bytes) -> list[bytes]:
     return pages
 
 
-def ask_model(pages: list[bytes], names: list[str]) -> str:
-    from google import genai
+def ask_model(pages: list[bytes], names: list[str]) -> Extraction:
+    from langchain.chat_models import init_chat_model
 
     content = [{"type": "text", "text": PROMPT.format(names="; ".join(names))}]
     for number, jpeg in enumerate(pages, 1):
         content.append({"type": "text", "text": f"Page {number}:"})
-        content.append({"type": "image", "data": base64.b64encode(jpeg).decode(), "mime_type": "image/jpeg"})
-    interaction = genai.Client().interactions.create(  # reads GEMINI_API_KEY
-        model=MODEL,
-        input=content,
-        response_format={"type": "text", "mime_type": "application/json", "schema": Extraction.model_json_schema()},
-    )
-    return interaction.output_text
+        content.append({"type": "image", "base64": base64.b64encode(jpeg).decode(), "mime_type": "image/jpeg"})
+    # The provider comes from MODEL alone; its API key is read from that provider's usual environment variable.
+    model = init_chat_model(MODEL).with_structured_output(Extraction)
+    return model.invoke([{"role": "user", "content": content}])
 
 
 def extract_fields(pages: list[bytes], names: list[str]) -> list[Field]:
     """One row per requested name, in the order asked. Never trusts a page number it cannot show."""
-    found = {f.name: f for f in Extraction.model_validate_json(ask_model(pages, names)).fields}
+    found = {f.name: f for f in ask_model(pages, names).fields}
     rows = []
     for name in names:
         row = found.get(name) or Field(name=name, value=None, page=None, quote=None)

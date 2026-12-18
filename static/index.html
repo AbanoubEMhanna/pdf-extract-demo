@@ -82,14 +82,15 @@ function cell(text, cls) {
   const td = document.createElement('td');
   td.dir = 'auto';
   if (cls) td.className = cls;
-  // Isolate numbers and dates so Arabic text around them does not reverse them (2026-11-03 stays in that order).
-  td.textContent = text.replace(/\d[\d\-\/.,:]*\d/g, '\u2066$&\u2069');  // shown as text, never as HTML
+  // Isolate codes, numbers and dates so Arabic text around them does not reorder them (INV-2026-0147 stays in that order).
+  td.textContent = text.replace(/[A-Za-z0-9][A-Za-z0-9\-\/.,:]*[A-Za-z0-9]/g, '\u2066$&\u2069');  // shown as text, never as HTML
   return td;
 }
 
 $('form').addEventListener('submit', async e => {
   e.preventDefault();
   $('go').disabled = true;
+  $('result').hidden = true;  // an error must not sit above the previous document's values
   $('status').className = '';
   $('status').textContent = 'Reading the document…';
   try {
