@@ -1,0 +1,50 @@
+{
+  "invoice-ar.pdf": {
+    "رقم الفاتورة": {
+      "value": "INV-2026-0147",
+      "page": 1
+    },
+    "تاريخ الفاتورة": {
+      "value": "2026-11-03",
+      "page": 1
+    },
+    "اسم العميل": {
+      "value": "مؤسسة الأفق للتجارة",
+      "page": 1
+    },
+    "الإجمالي شامل الضريبة": {
+      "value": "21,160.00",
+      "page": 2
+    },
+    "تاريخ الاستحقاق": {
+      "value": "2026-12-03",
+      "page": 2
+    },
+    "رقم أمر الشراء": {
+      "value": null,
+      "page": null
+    }
+  },
+  "purchase-order-en.pdf": {
+    "PO number": {
+      "value": "PO-88213",
+      "page": 1
+    },
+    "Order date": {
+      "value": "2026-10-19",
+      "page": 1
+    },
+    "Vendor name": {
+      "value": "Cedar Office Supplies",
+      "page": 1
+    },
+    "Total amount": {
+      "value": "4,275.50",
+      "page": 2
+    },
+    "Payment terms": {
+      "value": "Net 30",
+      "page": 2
+    }
+  }
+}
